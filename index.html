@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>大ピラミッド 紀元前2560年 | The Great Pyramid of Giza</title>
+<meta name="description" content="紀元前2560年、ギザの大地にピラミッドを積み上げろ。15層のブロックを正確に積む歴史スタッキングゲーム。Build the Great Pyramid block by block.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#05051a;
+  font-family:'Helvetica Neue',Arial,sans-serif;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none}
+#wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:10;pointer-events:none;
+  opacity:0;transition:opacity .4s}
+.ov.on{pointer-events:auto;opacity:1}
+#title{background:rgba(5,5,26,.92)}
+#title h1{font-size:min(36px,8vw);color:#ffd700;margin-bottom:4px;letter-spacing:2px;
+  text-shadow:0 0 30px rgba(255,215,0,.3)}
+#title h2{font-size:min(16px,4vw);color:#c4b88a;margin-bottom:28px;font-weight:400}
+#title .intro{color:#a09880;font-size:min(13px,3.2vw);line-height:1.9;text-align:center;
+  max-width:340px;margin-bottom:36px;white-space:pre-line;padding:0 20px}
+.btn{background:linear-gradient(135deg,#c4956a,#a07848);border:none;color:#fff;
+  font-size:16px;font-weight:700;padding:14px 48px;border-radius:30px;cursor:pointer;
+  letter-spacing:1px;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:scale(1.04);box-shadow:0 4px 20px rgba(192,149,106,.4)}
+.btn:active{transform:scale(.97)}
+#fact{background:rgba(5,5,26,.88)}
+#fact .fact-layer{color:#ffd700;font-size:13px;letter-spacing:1.5px;margin-bottom:14px;font-weight:600}
+#fact .fact-text{color:#e0d4c0;font-size:min(14px,3.5vw);line-height:2;text-align:center;
+  max-width:340px;white-space:pre-line;margin-bottom:28px;padding:0 16px}
+#fact .tap-hint{color:#705838;font-size:12px;animation:pulse 1.5s infinite}
+#result{background:rgba(5,5,26,.94)}
+#result h2{font-size:min(26px,6vw);color:#ffd700;margin-bottom:8px;text-shadow:0 0 20px rgba(255,215,0,.3)}
+#result .rank{color:#e0d4c0;font-size:min(18px,4.5vw);margin-bottom:20px}
+#result .stats{color:#a09880;font-size:14px;line-height:2.2;margin-bottom:32px;text-align:center}
+#result .stats .nr{color:#ffd700}
+#hud{position:absolute;top:0;left:0;right:0;padding:10px 16px;display:flex;
+  justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
+#hud .sc{color:#ffd700;font-size:15px;font-weight:700}
+#hud .lv{font-size:14px;letter-spacing:1px}
+#hud .ln{color:#c4b88a;font-size:12px;letter-spacing:.5px}
+#lang{position:absolute;top:8px;right:8px;z-index:20;display:flex;gap:2px;
+  background:rgba(22,27,34,.8);border:1px solid #30363d;border-radius:6px;padding:2px}
+#lang button{background:transparent;border:none;color:#7d8590;font-size:10px;
+  font-weight:600;padding:4px 8px;border-radius:4px;cursor:pointer;transition:background .15s,color .15s}
+#lang button.on{background:#705838;color:#fff}
+.ft{position:fixed;z-index:15;color:#ffd700;font-size:22px;font-weight:800;
+  pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap;
+  animation:floatUp .9s forwards}
+@keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50px) scale(.8)}}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
+.pinda{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  color:#484f58;font-size:10px;letter-spacing:.5px;z-index:2}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div class="ov on" id="title">
+    <h1 id="tT">大ピラミッド</h1>
+    <h2 id="tS">紀元前2560年 — ギザ</h2>
+    <p class="intro" id="tI"></p>
+    <button class="btn" id="tB" onclick="go()"></button>
+  </div>
+  <div class="ov" id="fact">
+    <div class="fact-layer" id="fL"></div>
+    <div class="fact-text" id="fT"></div>
+    <div class="tap-hint" id="fH"></div>
+  </div>
+  <div class="ov" id="result">
+    <h2 id="rT"></h2>
+    <div class="rank" id="rR"></div>
+    <div class="stats" id="rS"></div>
+    <button class="btn" id="rB" onclick="go()"></button>
+  </div>
+  <div id="hud" style="display:none">
+    <div class="sc" id="hS">0</div>
+    <div class="lv" id="hL"></div>
+    <div class="ln" id="hN"></div>
+  </div>
+  <div id="lang">
+    <button class="on" onclick="setLang('ja')">JP</button>
+    <button onclick="setLang('en')">EN</button>
+  </div>
+  <span class="pinda">Pinda Lab</span>
+</div>
+<script>
+'use strict';
+
+const GW=420,GH=700,GROUND=565,BH=27,LAYERS=15,CX=GW/2,BASE_W=310,TOP_W=28;
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+
+function idealW(n){return Math.round(BASE_W-(BASE_W-TOP_W)*n/(LAYERS-1))}
+function bSpeed(n){return 100+n*26}
+function bY(n){return GROUND-BH*(n+1)}
+
+/* ── resize ── */
+function resize(){
+  const vw=window.innerWidth,vh=window.innerHeight,r=GW/GH;
+  let cw,ch;
+  if(vw/vh>r){ch=vh;cw=vh*r}else{cw=vw;ch=vw/r}
+  canvas.style.width=cw+'px';canvas.style.height=ch+'px';
+  const d=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=GW*d;canvas.height=GH*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+window.addEventListener('resize',resize);resize();
+
+/* ── stars ── */
+const stars=Array.from({length:100},()=>({
+  x:Math.random()*GW,y:Math.random()*GROUND*.65,
+  r:Math.random()*1.2+.3,ph:Math.random()*6.28,sp:Math.random()*2+1}));
+
+/* ── audio ── */
+let ac;
+function ea(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}
+function tn(f,d,tp,v){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();
+  o.type=tp||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.1,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);
+  o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sfxP(){tn(523,.12);setTimeout(()=>tn(659,.12),60);setTimeout(()=>tn(784,.25),120)}
+function sfxG(){tn(440,.18)}
+function sfxO(){tn(330,.12,'sine',.07)}
+function sfxD(){tn(100,.08,'square',.07)}
+function sfxM(){tn(180,.2,'sawtooth',.07);setTimeout(()=>tn(130,.25,'sawtooth',.05),120)}
+function sfxV(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tn(f,.35),i*120))}
+
+/* ── i18n ── */
+let lang='ja';
+const I={
+  title:{ja:'大ピラミッド',en:'The Great Pyramid'},
+  sub:{ja:'紀元前2560年 — ギザ',en:'2560 BC — Giza'},
+  intro:{ja:'クフ王の命で、人類最大の建造物を築け。\n15層の石灰岩ブロックを正確に積み上げ、\n146メートルの大ピラミッドを完成させよう。\n\nタップでブロックを落とす。\n中心に積むほど高得点。',
+    en:"By order of Pharaoh Khufu, build the greatest\nstructure humanity has ever seen.\nStack 15 layers of limestone with precision\nto complete the 146-meter Great Pyramid.\n\nTap to drop. Center each block for max points."},
+  start:{ja:'建設開始',en:'Begin Construction'},
+  perfect:{ja:'完璧！',en:'Perfect!'},
+  good:{ja:'良い！',en:'Good!'},
+  ok:{ja:'まずまず',en:'OK'},
+  miss:{ja:'ミス！',en:'Miss!'},
+  nextTap:{ja:'タップで次へ',en:'Tap to continue'},
+  tapDrop:{ja:'タップで落とす',en:'Tap to drop'},
+  over:{ja:'建設中止',en:'Construction Halted'},
+  done:{ja:'大ピラミッド  完成！',en:'The Great Pyramid — Complete!'},
+  scoreLbl:{ja:'スコア',en:'Score'},
+  bestLbl:{ja:'ベスト',en:'Best'},
+  accLbl:{ja:'精度',en:'Accuracy'},
+  retry:{ja:'もう一度建設する',en:'Build Again'},
+  r0:{ja:'旅の石工',en:'Journeyman Mason'},
+  r1:{ja:'見習い建築家',en:'Apprentice Architect'},
+  r2:{ja:'石工の長',en:'Master Mason'},
+  r3:{ja:'王室建築家',en:'Royal Architect'},
+  r4:{ja:'ヘミウヌの後継者',en:'Heir of Hemiunu'},
+  nr:{ja:'★ 新記録！',en:'★ New Record!'},
+  lyFmt:{ja:'第{n}層 / 15',en:'Layer {n} / 15'},
+};
+function t(k,v){let s=(I[k]||{})[lang]||k;if(v)for(const[a,b]of Object.entries(v))s=s.replace('{'+a+'}',b);return s}
+function setLang(l){lang=l;document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',
+  b.textContent===(l==='ja'?'JP':'EN')));upTxt()}
+function upTxt(){
+  document.getElementById('tT').textContent=t('title');
+  document.getElementById('tS').textContent=t('sub');
+  document.getElementById('tI').textContent=t('intro');
+  document.getElementById('tB').textContent=t('start');
+  document.getElementById('fH').textContent=t('nextTap');
+  document.getElementById('rB').textContent=t('retry');
+}
+
+/* ── facts ── */
+const FACTS={ja:[
+"紀元前2560年頃、第4王朝ファラオ・クフ王は\n人類史上最大の建造物の建設を命じた。\n設計責任者は甥の宰相ヘミウヌ。",
+"基底部は一辺230.4mの正方形。\n4辺の長さの誤差はわずか4.4cm。\nレーザーもGPSもない時代に。",
+"使われた石灰岩ブロックは約230万個。\n1個の平均は2.5トン。\n合計でおよそ600万トン。",
+"労働者は奴隷ではなかった。\n発掘調査で判明——パンとビールを報酬に\n熟練の職人集団が建設にあたった。",
+"ナイルの氾濫期（アケト）、\n農民たちは建設に参加した。\n洪水は巨石を運ぶ水路にもなった。",
+"王の間の花崗岩はアスワンから——\nナイル上流900kmの距離。\n最大の石は80トンを超える。",
+"大回廊は高さ8.6m、長さ47m。\n持送り構造の壁面が段階的にせり出し\n天井を支える。現代でも驚嘆の設計。",
+"傾斜角は正確に51度50分40秒。\n古代エジプトの勾配単位「セケド」で\n設計された。",
+"古代エジプトでは「メル」と呼ばれた。\n「上昇する場所」——ファラオの魂が\n天へ昇る階段。",
+"建設期間は約20年。\n計算すると毎日約340個のブロックを\n正確に積み上げたことになる。",
+"表面は白いトゥーラ石灰岩で覆われ\n太陽光を反射して輝いた。\nその多くは後世に剥がされてしまった。",
+"高さ146.5m。約3,800年間\n人類が造った最も高い建造物だった。\n1311年のリンカン大聖堂まで。",
+"2017年、宇宙線ミュオンのスキャンで\n大回廊の上に未知の巨大空間が発見された。\nその目的は今も謎のままだ。",
+"外装の石灰岩を積む——\n完成すれば4つの白い壁面が\n太陽を反射して砂漠に輝く。",
+"頂上のピラミディオン（冠石）は\nエレクトラム（金銀合金）で覆われていた。\n最初に朝日を受け、最後に夕日を見送る\n——永遠の光。"
+],en:[
+"Around 2560 BC, Pharaoh Khufu ordered\nconstruction of humanity's greatest structure.\nHis nephew Hemiunu was chief architect.",
+"The base is a near-perfect square:\n230.4 meters per side.\nDeviation between sides: just 4.4 cm.",
+"About 2.3 million limestone blocks,\naveraging 2.5 tons each.\nTotal weight: roughly 6 million tons.",
+"The builders were not slaves.\nArchaeology revealed skilled craftsmen\npaid in bread and beer.",
+"During the Nile's flood season (Akhet),\nfarmers joined construction.\nFloodwaters became highways for stones.",
+"Granite for the King's Chamber\ncame from Aswan — 900 km up the Nile.\nThe heaviest stones: over 80 tons.",
+"The Grand Gallery: 8.6 m high, 47 m long.\nCorbelled walls progressively overhang\nto support the ceiling. Still astounding.",
+"The slope angle: precisely 51°50'40\".\nDesigned using the seked —\nan ancient Egyptian unit of slope.",
+"Egyptians called it 'mer' —\n'place of ascending.'\nA stairway for the pharaoh's soul to heaven.",
+"Construction took about 20 years.\nThat means roughly 340 blocks\nplaced with precision every single day.",
+"The surface was clad in white Tura limestone\nthat reflected sunlight brilliantly.\nMost was stripped away over centuries.",
+"At 146.5 m, it reigned as Earth's tallest\nstructure for nearly 3,800 years —\nuntil Lincoln Cathedral in 1311.",
+"In 2017, muon scanning revealed\na massive unknown void above the Grand Gallery.\nIts purpose remains a mystery.",
+"Placing the final casing stones —\nwhen the white shell is complete,\nsunlight gleams from four polished walls.",
+"The pyramidion (capstone) was covered\nin electrum — a gold-silver alloy.\nFirst to catch dawn, last to hold sunset\n— eternal light."
+]};
+
+/* ── state ── */
+let state='title',layer=0,score=0,combo=0,lives=3,perfCt=0,totOff=0;
+let blocks=[],mov=null,drp=null,particles=[],tm=0,first=true;
+
+/* ── block helpers ── */
+function bType(n){if(n===LAYERS-1)return'gold';if(n===6||n===7||n===10||n===11)return'granite';return'lime'}
+function bCol(tp){return tp==='gold'?'#ffd700':tp==='granite'?'#c4756e':'#e8d5a3'}
+function bBrd(tp){return tp==='gold'?'#c4a600':tp==='granite'?'#a05a54':'#c4b88a'}
+function bColDark(tp){return tp==='gold'?'#b89700':tp==='granite'?'#8a4a40':'#c0b080'}
+
+/* ── draw ── */
+function drawSky(){
+  const g=ctx.createLinearGradient(0,0,0,GROUND);
+  g.addColorStop(0,'#04041a');g.addColorStop(.35,'#0c0826');
+  g.addColorStop(.7,'#16103a');g.addColorStop(1,'#1e1540');
+  ctx.fillStyle=g;ctx.fillRect(0,0,GW,GROUND);
+}
+function drawStars(){
+  for(const s of stars){
+    const a=.3+.7*(.5+.5*Math.sin(tm*s.sp+s.ph));
+    ctx.fillStyle='rgba(255,255,240,'+a+')';
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);ctx.fill();
+  }
+}
+function drawMoon(){
+  const mx=55,my=70,mr=18;
+  ctx.fillStyle='#ffeebb';ctx.beginPath();ctx.arc(mx,my,mr,0,6.28);ctx.fill();
+  ctx.fillStyle='#080620';ctx.beginPath();ctx.arc(mx+7,my-3,mr-1.5,0,6.28);ctx.fill();
+  const gg=ctx.createRadialGradient(mx,my,mr,mx,my,mr*3);
+  gg.addColorStop(0,'rgba(255,238,187,.08)');gg.addColorStop(1,'rgba(255,238,187,0)');
+  ctx.fillStyle=gg;ctx.beginPath();ctx.arc(mx,my,mr*3,0,6.28);ctx.fill();
+}
+function drawGround(){
+  const g=ctx.createLinearGradient(0,GROUND-15,0,GH);
+  g.addColorStop(0,'#38280f');g.addColorStop(.3,'#483518');g.addColorStop(1,'#281808');
+  ctx.fillStyle=g;ctx.fillRect(0,GROUND-15,GW,GH-GROUND+15);
+  ctx.fillStyle='#483518';ctx.beginPath();ctx.moveTo(0,GROUND);
+  for(let x=0;x<=GW;x+=4){
+    const y=GROUND-6+Math.sin(x*.014)*5+Math.sin(x*.007+1)*3;ctx.lineTo(x,y)}
+  ctx.lineTo(GW,GH);ctx.lineTo(0,GH);ctx.fill();
+  const ng=ctx.createLinearGradient(0,GROUND-8,40,GROUND+20);
+  ng.addColorStop(0,'rgba(18,55,90,.5)');ng.addColorStop(1,'rgba(12,35,60,.2)');
+  ctx.fillStyle=ng;ctx.fillRect(0,GROUND-4,38,GH-GROUND+4);
+}
+function drawOutline(){
+  if(blocks.length===0&&state==='title')return;
+  ctx.save();ctx.strokeStyle='rgba(255,215,0,.06)';ctx.lineWidth=1;ctx.setLineDash([4,6]);
+  ctx.beginPath();
+  const byBot=GROUND,byTop=bY(LAYERS-1),bw0=idealW(0),bwTop=idealW(LAYERS-1);
+  ctx.moveTo(CX-bw0/2,byBot);ctx.lineTo(CX-bwTop/2,byTop);
+  ctx.lineTo(CX+bwTop/2,byTop);ctx.lineTo(CX+bw0/2,byBot);ctx.closePath();ctx.stroke();
+  ctx.restore();
+}
+function drawBlock(cx,y,w,tp,hl){
+  const x=cx-w/2;
+  const g=ctx.createLinearGradient(x,y,x,y+BH);
+  g.addColorStop(0,bCol(tp));g.addColorStop(1,bBrd(tp));
+  ctx.fillStyle=g;ctx.fillRect(x,y,w,BH);
+  ctx.strokeStyle=bBrd(tp);ctx.lineWidth=.8;ctx.strokeRect(x+.5,y+.5,w-1,BH-1);
+  if(w>40){ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=.5;
+    for(let i=1;i<3;i++){const ly=y+BH*i/3;ctx.beginPath();ctx.moveTo(x+2,ly);ctx.lineTo(x+w-2,ly);ctx.stroke()}}
+  if(hl){ctx.strokeStyle='rgba(255,215,0,.35)';ctx.lineWidth=1.5;ctx.strokeRect(x-.5,y-.5,w+1,BH+1)}
+}
+function drawBlocks(){for(let i=0;i<blocks.length;i++){const b=blocks[i];drawBlock(b.cx,b.y,b.w,bType(i),false)}}
+function drawMov(){
+  if(!mov||state!=='playing')return;
+  const y=mov.y;
+  ctx.fillStyle='rgba(255,215,0,.04)';ctx.fillRect(mov.cx-mov.w/2,bY(layer),mov.w,BH);
+  drawBlock(mov.cx,y,mov.w,bType(layer),true);
+}
+function drawDrp(){if(!drp)return;drawBlock(drp.cx,drp.y,drp.w,bType(drp.layer),true)}
+function drawParts(){
+  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill()}ctx.globalAlpha=1}
+function drawHint(){
+  if(state!=='playing'||!first)return;
+  ctx.fillStyle='rgba(255,215,0,'+(0.25+.15*Math.sin(tm*3))+')';
+  ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(t('tapDrop'),CX,GH-25);
+}
+
+/* ── particles ── */
+function spawn(x,y,col,n){for(let i=0;i<n;i++)particles.push({x,y,
+  vx:(Math.random()-.5)*180,vy:-(Math.random()*100+30),
+  r:Math.random()*2.2+.5,color:col,life:1})}
+function upParts(dt){for(let i=particles.length-1;i>=0;i--){const p=particles[i];
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=220*dt;p.life-=dt*2;if(p.life<=0)particles.splice(i,1)}}
+
+/* ── floating text ── */
+function floatTxt(cx,y,txt,col){
+  const el=document.createElement('div');el.className='ft';el.textContent=txt;el.style.color=col;
+  const r=canvas.getBoundingClientRect();
+  el.style.left=(r.left+cx/GW*r.width)+'px';
+  el.style.top=(r.top+y/GH*r.height)+'px';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),900);
+}
+
+/* ── game logic ── */
+function go(){
+  ea();state='playing';layer=0;score=0;combo=0;lives=3;perfCt=0;totOff=0;
+  blocks=[];particles=[];first=true;
+  document.getElementById('title').classList.remove('on');
+  document.getElementById('result').classList.remove('on');
+  document.getElementById('fact').classList.remove('on');
+  document.getElementById('hud').style.display='flex';
+  upHUD();showFact();
+}
+
+function spawnMov(){
+  const w=idealW(layer);
+  const oscY=bY(layer)-45;
+  mov={cx:15+w/2,w,dir:1,speed:bSpeed(layer),
+    anchorX:blocks.length>0?blocks[blocks.length-1].cx:CX,y:oscY};
+}
+
+function dropBlk(){
+  if(state!=='playing'||!mov)return;
+  first=false;sfxD();state='dropping';
+  drp={cx:mov.cx,y:mov.y,targetY:bY(layer),w:mov.w,vy:0,layer};
+  mov=null;
+}
+
+function placeBlk(cx){
+  const w=idealW(layer),y=bY(layer);
+  const anchorX=blocks.length>0?blocks[blocks.length-1].cx:CX;
+  const off=Math.abs(cx-anchorX);
+
+  if(blocks.length>0){
+    const prev=blocks[blocks.length-1];
+    const overlap=Math.min(cx+w/2,prev.cx+prev.w/2)-Math.max(cx-w/2,prev.cx-prev.w/2);
+    if(overlap<=0){
+      lives--;combo=0;sfxM();
+      floatTxt(cx,y-10,t('miss'),'#ff4444');spawn(cx,y+BH/2,'#884444',10);
+      upHUD();
+      if(lives<=0){setTimeout(()=>{state='result';showRes(false)},400);return}
+      state='playing';spawnMov();return;
+    }
+  }
+
+  blocks.push({cx,y,w});totOff+=off;
+  let pts=0,rating='',col='';
+  if(off<4){
+    pts=100;combo++;perfCt++;pts*=Math.min(combo,5);
+    rating=t('perfect')+(combo>1?' ×'+combo:'');col='#ffd700';sfxP();spawn(cx,y,'#ffd700',20);
+  }else if(off<14){
+    pts=50;combo=0;rating=t('good');col='#88cc44';sfxG();spawn(cx,y+BH/2,'#88cc44',8);
+  }else if(off<28){
+    pts=25;combo=0;rating=t('ok');col='#ccaa44';sfxO();spawn(cx,y+BH/2,'#ccaa44',5);
+  }else{
+    pts=10;combo=0;col='#aa6644';spawn(cx,y+BH/2,'#886644',3);
+  }
+  score+=pts;
+  if(rating)floatTxt(cx,y-14,rating+' +'+pts,col);
+  layer++;upHUD();
+
+  if(layer>=LAYERS){setTimeout(()=>{sfxV();state='result';showRes(true)},600)}
+  else setTimeout(()=>showFact(),400);
+}
+
+function showFact(){
+  state='fact';
+  document.getElementById('fL').textContent=t('lyFmt',{n:layer+1});
+  document.getElementById('fT').textContent=FACTS[lang][layer];
+  document.getElementById('fH').textContent=t('nextTap');
+  document.getElementById('fact').classList.add('on');
+}
+function closeFact(){
+  if(state!=='fact')return;
+  document.getElementById('fact').classList.remove('on');
+  state='playing';spawnMov();
+}
+
+function showRes(win){
+  document.getElementById('hud').style.display='none';
+  const acc=blocks.length>0?Math.max(0,Math.round(100-totOff/blocks.length*2.5)):0;
+  let rk;
+  if(acc>=95)rk='r4';else if(acc>=80)rk='r3';else if(acc>=60)rk='r2';else if(acc>=40)rk='r1';else rk='r0';
+  document.getElementById('rT').textContent=win?t('done'):t('over');
+  document.getElementById('rR').textContent='— '+t(rk)+' —';
+  const best=parseInt(localStorage.getItem('giza-best')||'0');
+  const isNew=score>best;if(isNew)localStorage.setItem('giza-best',score);
+  document.getElementById('rS').innerHTML=
+    t('scoreLbl')+': '+score+'<br>'+t('accLbl')+': '+acc+'%<br>'+
+    t('bestLbl')+': '+(isNew?score:best)+
+    (isNew?'<br><span class="nr">'+t('nr')+'</span>':'');
+  document.getElementById('rB').textContent=t('retry');
+  document.getElementById('result').classList.add('on');
+}
+
+function upHUD(){
+  document.getElementById('hS').textContent=score;
+  document.getElementById('hL').textContent='♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives));
+  document.getElementById('hN').textContent=t('lyFmt',{n:Math.min(layer+1,LAYERS)});
+}
+
+/* ── update ── */
+function update(dt){
+  tm+=dt;upParts(dt);
+  if(state==='playing'&&mov){
+    mov.cx+=mov.dir*mov.speed*dt;
+    const hw=mov.w/2,mg=12;
+    if(mov.cx+hw>GW-mg){mov.cx=GW-mg-hw;mov.dir=-1}
+    if(mov.cx-hw<mg){mov.cx=mg+hw;mov.dir=1}
+  }
+  if(state==='dropping'&&drp){
+    drp.vy+=1800*dt;drp.y+=drp.vy*dt;
+    if(drp.y>=drp.targetY){drp.y=drp.targetY;const cx=drp.cx;drp=null;placeBlk(cx)}
+  }
+}
+
+/* ── main draw ── */
+function draw(){
+  ctx.clearRect(0,0,GW,GH);
+  drawSky();drawStars();drawMoon();drawGround();drawOutline();
+  drawBlocks();drawMov();drawDrp();drawParts();drawHint();
+}
+
+/* ── loop ── */
+let lt=0;
+function loop(ts){
+  if(!lt)lt=ts;const dt=Math.min((ts-lt)/1000,.05);lt=ts;
+  update(dt);draw();requestAnimationFrame(loop);
+}
+
+/* ── events ── */
+function tap(e){e.preventDefault();
+  if(state==='playing')dropBlk();
+  else if(state==='fact')closeFact();
+}
+canvas.addEventListener('pointerdown',tap);
+document.getElementById('fact').addEventListener('pointerdown',tap);
+document.getElementById('fact').addEventListener('click',tap);
+document.addEventListener('dblclick',e=>e.preventDefault());
+
+/* ── init ── */
+upTxt();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
